@@ -1,0 +1,215 @@
+#include <Servo.h>
+String comando; //para ler as strings ms
+Servo sdesencape;
+Servo scorte;
+const int dirMP = 5;
+const int stepMP = 6;
+#define enableMS 12
+//globais---------------------------------------------
+int tamanho;                 //tamanho do desencape
+int etapa;
+bool funcionando;
+int quantidade;
+int quantidadefeita;
+int x = 0;
+//----------------------------------------------------
+void setup() {
+  Serial.begin(9600);
+  sdesencape.attach(11);            // desencape no 5
+  scorte.attach(10);             //corte no 6
+  pinMode(dirMP, OUTPUT);                 //sentido de giro motor de passo
+  pinMode(stepMP, OUTPUT);                 //tamanho do passo
+  pinMode(enableMS, OUTPUT);
+  // digitalWrite(enableMS, 1);          //driver do motor inicia desligado para não consumir potência
+
+  //reset de variaveis
+  etapa = 0;
+  tamanho = 10;                  //centimetros
+  funcionando = false;
+  quantidade = 4;
+  Serial.println("Iniciado");
+  digitalWrite(enableMS,1); // driver do motor desligado
+}
+
+void loop() {
+  //-----------------------------------------------------------------------------------------------------
+  if (Serial.available() > 0) {
+    comando = Serial.readString();
+    comando.trim();
+    if (comando == "iniciarprocesso" && etapa == 0 && !funcionando) {
+      funcionando = true;
+      Serial.println("PROCESSO INICIADO");
+      Serial.print("Tamanho: ");
+      Serial.println(tamanho);
+      Serial.print("Quantidade: ");
+      Serial.println(quantidade);
+    }
+    // TAMANHO - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    else if (comando.startsWith("T")) {
+
+      int valor = comando.substring(1).toInt();
+      if (valor == 10 || valor == 15 || valor == 7) {
+        tamanho = valor;
+        if(valor == 15){x = 90;}
+        else { x = 0;}
+        Serial.print("Tamanho: ");
+        Serial.println(tamanho);
+      }
+    }
+    // QUANTIDADE - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    else if (comando.startsWith("Q")) {
+      int valor = comando.substring(1).toInt();
+      if (valor > 0 && valor % 4 == 0) {
+        quantidade = valor;
+
+        Serial.print("Quantidade: ");
+        Serial.println(quantidade);
+      }
+    }
+    // limpa o comando depois de processar
+    comando = "";
+  }
+  //LÓGICA PROCESSO
+  if(funcionando == true && etapa == 0){
+    etapa = 1;
+  }
+  //PROCESSO- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  switch(etapa){
+    case 1: //desencape da frente
+      delay(2000);
+      atualizarTexto("Desencapando...");
+      sdesencape.write(140);//fecgha
+      delay(2000);
+      sdesencape.write(90);//para
+      delay(500);
+      sdesencape.write(180);//fecgha
+      delay(1000);
+      sdesencape.write(90);//para
+      delay(500);
+      sdesencape.write(180);//fecgha
+      delay(1000);
+      sdesencape.write(90);//para
+      delay(500);
+      sdesencape.write(00);//abre
+      delay(800);
+      sdesencape.write(90);//para
+      delay(2000);
+      etapa = 2;
+    break;
+
+    case 2: //avança o comprimento escolhido
+      digitalWrite(enableMS,0); // driver do motor
+      atualizarTexto("Medindo...");
+      digitalWrite(dirMP, 1);// sentido de avanço
+      for (int i = 0; i < (47*tamanho) + x ; i++) {
+        digitalWrite(stepMP, 1);
+        delayMicroseconds(2000);
+        digitalWrite(stepMP, 0);
+        delayMicroseconds(2000);
+      }
+      delay(3000);
+      digitalWrite(enableMS,1); // driver do motor
+      etapa = 3;
+
+    break;
+    case 3: //desencape de trás
+      atualizarTexto("Desencapando...");
+      sdesencape.write(140);//fecgha
+      delay(2000);
+      sdesencape.write(90);//para
+      delay(500);
+      sdesencape.write(180);//fecgha
+      delay(1000);
+      sdesencape.write(90);//para
+      delay(500);
+      sdesencape.write(180);//fecgha
+      delay(1000);
+      sdesencape.write(90);//para
+      delay(500);
+      sdesencape.write(00);//abre
+      delay(800);
+      sdesencape.write(90);//para
+      delay(2000);
+      etapa = 4;
+    break;
+    case 4: //avança o pro corte : 3,3 centimetros
+      digitalWrite(enableMS,0); // driver do motor
+      atualizarTexto("Medindo...");
+      digitalWrite(dirMP, 1);// sentido de avanço
+      for (int i = 0; i < 230; i++) { //TEM QUE VER O TAMANHO CERTO
+        digitalWrite(stepMP, 1);
+        delayMicroseconds(2000);
+        digitalWrite(stepMP, 0);
+        delayMicroseconds(2000);
+      }
+      delay(3000);
+      digitalWrite(enableMS,1); // driver do motor
+      etapa = 5;
+    break;
+    case 5: //corte
+      atualizarTexto("Cortando...");
+      scorte.write(00); //fecha
+      delay(500);
+      scorte.write(90);
+      delay(300);
+      scorte.write(180); //abre
+      delay(220);
+      scorte.write(90);
+      delay(3000);
+      etapa = 6;
+    break;
+    case 6: // volta para o início: 3,3 centimetros
+      atualizarTexto("Finalizando...");
+      delay(3000);
+      quantidadefeita += 4;
+      atualizarQuantidade(quantidadefeita);
+      if (quantidadefeita >= quantidade) {
+        atualizarTexto("Producao concluida");
+        delay(500);
+        atualizarTexto("             ");
+        delay(500);
+        atualizarTexto("Producao concluida");
+        delay(500);
+        atualizarTexto("             ");
+        delay(500);
+        atualizarTexto("Producao concluida");
+        delay(500);
+        atualizarTexto("             ");
+        delay(500);
+        Serial.write("page pageinicial");
+        Serial.write(0xFF);
+        Serial.write(0xFF);
+        Serial.write(0xFF);
+        funcionando = false;
+        quantidade = 4;
+        tamanho = 10; // reset de variavel
+        etapa = 0;
+      } else {
+        etapa = 1; // inicia o próximo ciclo
+      }
+    break;
+    //----------------------------------------
+    case 0: // espera comando
+      if (!funcionando) {
+        quantidadefeita = 0;
+      }
+    break;
+  }//fim switch
+}
+
+void atualizarTexto(const char* texto) {
+  Serial.print("pageprocesso.t1.txt=\"");
+  Serial.print(texto);
+  Serial.print("\"");
+  Serial.write(0xFF);
+  Serial.write(0xFF);
+  Serial.write(0xFF);
+}
+
+void atualizarQuantidade(int valor) {
+  Serial.print("pageprocesso.n0.val=");
+  Serial.print(valor);
+  Serial.write(0xFF);
+  Serial.write(0xFF);
+  Serial.write(0xFF);
+}

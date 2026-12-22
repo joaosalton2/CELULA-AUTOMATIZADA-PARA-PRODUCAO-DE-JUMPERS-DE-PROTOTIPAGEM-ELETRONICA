@@ -1,0 +1,23 @@
+#define dir   3
+#define passo   4
+
+void setup() {
+  pinMode(dir, OUTPUT);
+  pinMode(passo, OUTPUT);
+
+  pinMode(8, INPUT);
+  digitalWrite(dir, 0);
+
+}
+
+void loop() {
+
+  if (digitalRead(8) == 1) {
+    for (int i = 0; i < 200; i++) {
+      digitalWrite(passo, 1);
+      delayMicroseconds(800);
+      digitalWrite(passo, 0);
+      delayMicroseconds(800);
+    }
+  }
+}

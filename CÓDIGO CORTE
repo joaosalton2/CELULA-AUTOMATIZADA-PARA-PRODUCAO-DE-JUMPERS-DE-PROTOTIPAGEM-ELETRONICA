@@ -1,0 +1,24 @@
+#include <Servo.h>
+
+Servo servocorte;
+
+void setup() {
+  servocorte.attach(10);
+  servocorte.write(90);   // Parado
+}
+
+void loop() {
+
+
+  servocorte.write(00); //fecha
+  delay(500);
+
+  servocorte.write(90);
+  delay(300);
+  servocorte.write(180); //abre
+  delay(130);
+
+  // Para
+  servocorte.write(90);
+  delay(5000);
+}
